@@ -1,0 +1,46 @@
+services:
+  db:
+    container_name: viagem-db
+    image: postgis/postgis:17-3.5
+
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Chybí POSTGRES_USER - zkopíruj .env.example do .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Chybí POSTGRES_PASSWORD - zkopíruj .env.example do .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Chybí POSTGRES_DB - zkopíruj .env.example do .env}
+
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  gdal:
+    image: ghcr.io/osgeo/gdal:ubuntu-small-3.12.0
+    profiles: ["tools"]
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    environment:
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: ${POSTGRES_USER:?Chybí POSTGRES_USER - zkopíruj .env.example do .env}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Chybí POSTGRES_PASSWORD - zkopíruj .env.example do .env}
+      PGDATABASE: ${POSTGRES_DB:?Chybí POSTGRES_DB - zkopíruj .env.example do .env}
+
+    volumes:
+      - ./data:/data:ro
+      - ./import:/import:ro
+
+    working_dir: /data
+
+volumes:
+  postgres_data:
