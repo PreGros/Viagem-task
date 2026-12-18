@@ -1,0 +1,16 @@
+{
+    "name": "pregros/viagem-parcely",
+    "description": "Webová mapa parcel okresu Jičín nad daty RÚIAN",
+    "type": "project",
+    "require": {
+        "php": "^8.4",
+        "ext-pdo": "*",
+        "ext-pdo_pgsql": "*",
+        "ext-simplexml": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        }
+    }
+}

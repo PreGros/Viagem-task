@@ -7,3 +7,6 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /var/www/app
+
+# Composer (autoload PSR-4, případné knihovny)
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
