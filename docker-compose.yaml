@@ -42,5 +42,22 @@ services:
 
     working_dir: /data
 
+  php:
+    build: ./docker/php
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    environment:
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${POSTGRES_DB:?Chybí POSTGRES_DB - zkopíruj .env.example do .env}
+      DB_USER: ${POSTGRES_USER:?Chybí POSTGRES_USER - zkopíruj .env.example do .env}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Chybí POSTGRES_PASSWORD - zkopíruj .env.example do .env}
+
+    volumes:
+      - ./:/var/www/app
+
 volumes:
   postgres_data:
