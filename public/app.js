@@ -3,7 +3,8 @@
 /**
  * Mapa parcel okresu Jičín.
  *
- * Mapa s rastrovým podkladem OpenStreetMap, hranice katastrálních území z vlastního API nad podkladem OSM
+ * Mapa s rastrovým podkladem OpenStreetMap, hranice katastrálních území z vlastního API nad podkladem OSM,
+ * detail parcely po kliknutí (podle bodu), barvy parcel podle typu pozemku (číselník RÚIAN)
  */
 
 const CONFIG = {
@@ -12,6 +13,21 @@ const CONFIG = {
     minParcelZoom: 16,          // zoom kdy se načítají parcely
     parcelLimit: 5000,
     debounceMs: 400,
+};
+
+/** Druh pozemku: kód → [název, barva], kódy podle číselníku RÚIAN */
+const LAND_TYPE = {
+    2: ['orná půda', '#ecd98f'],
+    3: ['chmelnice', '#b9cc6e'],
+    4: ['vinice', '#b18ccf'],
+    5: ['zahrada', '#a5d977'],
+    6: ['ovocný sad', '#86c264'],
+    7: ['trvalý travní porost', '#cde8ad'],
+    8: ['trvalý travní porost', '#cde8ad'],
+    10: ['lesní pozemek', '#4f9a5a'],
+    11: ['vodní plocha', '#79b8e0'],
+    13: ['zastavěná plocha a nádvoří', '#e0957f'],
+    14: ['ostatní plocha', '#c8c8c8'],
 };
 
 const EMPTY = { type: 'FeatureCollection', features: [] };
@@ -49,6 +65,7 @@ map.addControl(new maplibregl.ScaleControl(), 'bottom-left');
 
 map.on('load', () => {
     addLayers();
+    renderLegend();
     loadCadastralAreas();
     loadParcels();
 });
@@ -61,13 +78,19 @@ map.on('mouseleave', 'parcely-fill', () => { map.getCanvas().style.cursor = ''; 
 // --- vrstvy
 
 function addLayers() {
+    const typeColor = ['match', ['get', 'druh_pozemku_kod']];
+    for (const [kod, [, color]] of Object.entries(LAND_TYPE)) {
+        typeColor.push(Number(kod), color);
+    }
+    typeColor.push('#c8c8c8'); // výchozí barva pro neznámý kód
+    
     // Parcely se přidávají první (hranice k.ú. je překryjou)
     map.addSource('parcely', { type: 'geojson', data: EMPTY });
     map.addLayer({
         id: 'parcely-fill',
         type: 'fill',
         source: 'parcely',
-        paint: { 'fill-color': '#c8c8c8', 'fill-opacity': 0.45 },
+        paint: { 'fill-color': typeColor, 'fill-opacity': 0.45 },
     });
     map.addLayer({
         id: 'parcely-line',
@@ -97,6 +120,25 @@ function addLayers() {
         source: 'vybrana',
         paint: { 'line-color': '#0969da', 'line-width': 3 },
     });
+}
+
+function renderLegend() {
+    const legendEl = document.getElementById('legend');
+    const seen = new Set();
+
+    for (const [name, color] of Object.values(LAND_TYPE)) {
+        if (seen.has(name)) {
+            continue; // kódy 7 a 8 mají stejný název
+        }
+        seen.add(name);
+
+        const item = document.createElement('li');
+        const swatch = document.createElement('span');
+        swatch.className = 'swatch';
+        swatch.style.background = color;
+        item.append(swatch, name);
+        legendEl.append(item);
+    }
 }
 
 // --- data

@@ -13,14 +13,19 @@
         <p class="hint">Klikněte do mapy pro detail parcely. Hranice parcel se zobrazí po přiblížení.</p>
 
         <div id="status" class="status" role="status">Načítám…</div>
+
+        <section id="detail" class="detail" hidden>
+            <h2 id="detail-title"></h2>
+            <dl id="detail-list"></dl>
+        </section>
+
+        <section class="legend">
+            <h2>Druh pozemku</h2>
+            <ul id="legend"></ul>
+        </section>
     </aside>
 
     <div id="map"></div>
-
-    <section id="detail" class="detail" hidden>
-        <h2 id="detail-title"></h2>
-        <dl id="detail-list"></dl>
-    </section>
 
     <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.2/dist/maplibre-gl.js"></script>
     <script src="/app.js"></script>
