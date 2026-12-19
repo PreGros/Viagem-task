@@ -9,6 +9,9 @@
 const CONFIG = {
     center: [15.3515, 50.4366], // Jičín
     zoom: 13,
+    minParcelZoom: 16,          // zoom kdy se načítají parcely
+    parcelLimit: 5000,
+    debounceMs: 400,
 };
 
 const EMPTY = { type: 'FeatureCollection', features: [] };
@@ -46,9 +49,26 @@ map.on('load', () => {
     loadCadastralAreas();
 });
 
+map.on('moveend', scheduleParcelLoad); // po dokončení pohybu, zavolá scheduleParcelLoad
+
 // --- vrstvy
 
 function addLayers() {
+    // Parcely se přidávají první (hranice k.ú. je překryjou)
+    map.addSource('parcely', { type: 'geojson', data: EMPTY });
+    map.addLayer({
+        id: 'parcely-fill',
+        type: 'fill',
+        source: 'parcely',
+        paint: { 'fill-color': '#c8c8c8', 'fill-opacity': 0.45 },
+    });
+    map.addLayer({
+        id: 'parcely-line',
+        type: 'line',
+        source: 'parcely',
+        paint: { 'line-color': '#3d3d3d', 'line-width': 0.6 },
+    });
+
     map.addSource('katastralni-uzemi', { type: 'geojson', data: EMPTY });
     map.addLayer({
         id: 'katastralni-uzemi-line',
@@ -80,6 +100,48 @@ async function loadCadastralAreas() {
         setStatus(`Načteno ${data.features.length} katastrálních území.`);
     } catch (error) {
         setStatus(`Hranice katastrálních území se nepodařilo načíst: ${error.message}`, true);
+    }
+}
+
+let parcelTimer = null;
+let parcelRequest = null;
+
+function scheduleParcelLoad() {
+    clearTimeout(parcelTimer);
+    parcelTimer = setTimeout(loadParcels, CONFIG.debounceMs);
+}
+
+async function loadParcels() {
+    parcelRequest?.abort(); // zruší starší požadavek 
+
+    if (map.getZoom() < CONFIG.minParcelZoom) {
+        map.getSource('parcely').setData(EMPTY);
+        setStatus('Přibližte mapu pro zobrazení hranic parcel.');
+        return;
+    }
+
+    const bounds = map.getBounds();
+    const bbox = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()]
+        .map((value) => value.toFixed(6))
+        .join(',');
+
+    parcelRequest = new AbortController();
+    const started = performance.now();
+
+    try {
+        const data = await fetchJson(`/api/parcely?bbox=${bbox}`, parcelRequest.signal);
+        map.getSource('parcely').setData(data);
+
+        const count = data.features.length;
+        const ms = Math.round(performance.now() - started);
+        setStatus(count >= CONFIG.parcelLimit
+            ? `Zobrazeno prvních ${count} parcel – přibližte mapu (${ms} ms).`
+            : `Načteno ${count} parcel za ${ms} ms.`);
+    } catch (error) {
+        if (error.name === 'AbortError') {
+            return;
+        }
+        setStatus(`Parcely se nepodařilo načíst: ${error.message}`, true);
     }
 }
 
