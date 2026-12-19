@@ -19,5 +19,12 @@ docker compose --profile tools down -v --remove-orphans
 echo "==> Sestavuji image"
 docker compose build
 
+echo "==> Instalace PHP závislostí"
+docker compose run --rm -T php composer install --no-interaction
+
 echo "==> Import dat"
 ./import/import.sh
+
+echo "==> Spouštím aplikaci"
+docker compose up -d
+echo "Aplikace běží na http://localhost:8080"
