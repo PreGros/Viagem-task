@@ -13,6 +13,9 @@ if [[ "${1:-}" != "--yes" ]]; then
     fi
 fi
 
+echo "==> Stahuji potřebná data"
+./scripts/download-data.sh
+
 echo "==> Zastavuji kontejnery a mažu volume s daty"
 docker compose --profile tools down -v --remove-orphans
 
