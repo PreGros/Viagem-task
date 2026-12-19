@@ -17,6 +17,9 @@ const CONFIG = {
 const EMPTY = { type: 'FeatureCollection', features: [] };
 
 const statusEl = document.getElementById('status');
+const detailEl = document.getElementById('detail');
+const detailTitleEl = document.getElementById('detail-title');
+const detailListEl = document.getElementById('detail-list');
 
 const map = new maplibregl.Map({
     container: 'map',
@@ -47,9 +50,13 @@ map.addControl(new maplibregl.ScaleControl(), 'bottom-left');
 map.on('load', () => {
     addLayers();
     loadCadastralAreas();
+    loadParcels();
 });
 
 map.on('moveend', scheduleParcelLoad); // po dokončení pohybu, zavolá scheduleParcelLoad
+map.on('click', (event) => selectParcelAt(event.lngLat));
+map.on('mouseenter', 'parcely-fill', () => { map.getCanvas().style.cursor = 'pointer'; });
+map.on('mouseleave', 'parcely-fill', () => { map.getCanvas().style.cursor = ''; });
 
 // --- vrstvy
 
@@ -75,6 +82,20 @@ function addLayers() {
         type: 'line',
         source: 'katastralni-uzemi',
         paint: { 'line-color': '#a40e26', 'line-width': 2 },
+    });
+
+    map.addSource('vybrana', { type: 'geojson', data: EMPTY });
+    map.addLayer({
+        id: 'vybrana-fill',
+        type: 'fill',
+        source: 'vybrana',
+        paint: { 'fill-color': '#0969da', 'fill-opacity': 0.3 },
+    });
+    map.addLayer({
+        id: 'vybrana-line',
+        type: 'line',
+        source: 'vybrana',
+        paint: { 'line-color': '#0969da', 'line-width': 3 },
     });
 }
 
@@ -145,7 +166,51 @@ async function loadParcels() {
     }
 }
 
+async function selectParcelAt(lngLat) {
+    const url = `/api/parcely/bod?lon=${lngLat.lng.toFixed(7)}&lat=${lngLat.lat.toFixed(7)}`;
+
+    try {
+        const feature = await fetchJson(url);
+        map.getSource('vybrana').setData(feature);
+        showDetail(feature.properties);
+    } catch (error) {
+        map.getSource('vybrana').setData(EMPTY);
+        if (error.status === 404) {
+            hideDetail();
+            setStatus('V tomto místě není žádná naimportovaná parcela.');
+            return;
+        }
+        setStatus(`Detail parcely se nepodařilo načíst: ${error.message}`, true);
+    }
+}
+
 // --- UI
+
+function showDetail(p) {
+    detailTitleEl.textContent = `Parcela ${p.cislo}`;
+
+    const rows = [
+        ['Katastrální území', `${p.katastralni_uzemi.nazev} (${p.katastralni_uzemi.kod})`],
+        ['Druh parcely', p.druh_parcely],
+        ['Druh pozemku', p.druh_pozemku],
+        ['Způsob využití', p.zpusob_vyuziti ?? '–'],
+        ['Výměra', `${p.vymera_m2.toLocaleString('cs-CZ')} m²`],
+    ];
+
+    detailListEl.replaceChildren(...rows.flatMap(([label, value]) => {
+        const dt = document.createElement('dt');
+        const dd = document.createElement('dd');
+        dt.textContent = label;
+        dd.textContent = value;
+        return [dt, dd];
+    }));
+
+    detailEl.hidden = false;
+}
+
+function hideDetail() {
+    detailEl.hidden = true;
+}
 
 function setStatus(message, isError = false) {
     statusEl.textContent = message;
