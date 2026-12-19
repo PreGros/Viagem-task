@@ -19,7 +19,7 @@ final class ParcelController
      * Největší povolený výřez ve stupních (prý cca 3,5 × 3,3 km v okolí Jičína)
      * Frontend parcely načítá až od určitého zoomu, pojistka
      */
-    private const MAX_BBOX_DEGREES = 0.05;
+    private const MAX_BBOX_DEGREES = 0.1;
 
     public function __construct(private readonly ParcelRepository $repository)
     {
