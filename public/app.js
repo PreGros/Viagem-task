@@ -10,9 +10,9 @@
 const CONFIG = {
     center: [15.3515, 50.4366], // Jičín
     zoom: 13,
-    minParcelZoom: 16,          // zoom kdy se načítají parcely
+    minParcelZoom: 17,          // zoom kdy se načítají parcely
     parcelLimit: 5000,
-    debounceMs: 400,
+    debounceMs: 300,
 };
 
 /** Druh pozemku: kód → [název, barva], kódy podle číselníku RÚIAN */
