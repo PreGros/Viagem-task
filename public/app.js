@@ -224,6 +224,14 @@ async function loadParcels() {
 async function selectParcelAt(lngLat) {
     const url = `/api/parcely/bod?lon=${lngLat.lng.toFixed(7)}&lat=${lngLat.lat.toFixed(7)}`;
 
+    const bounds = map.getBounds();
+    const area = (bounds.getEast() - bounds.getWest()) * (bounds.getNorth() - bounds.getSouth());
+
+    if (area > CONFIG.maxParcelArea) {
+        setStatus('Přibližte mapu pro výběr parcely.');
+        return;
+    }
+
     try {
         const feature = await fetchJson(url);
         map.getSource('vybrana').setData(feature);
