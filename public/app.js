@@ -10,7 +10,8 @@
 const CONFIG = {
     center: [15.3515, 50.4366], // Jičín
     zoom: 13,
-    minParcelZoom: 17,          // zoom kdy se načítají parcely
+    // Parcely se načítají, jen když je výřez menší než tato plocha (° × °).
+    maxParcelArea: 0.00015,
     parcelLimit: 5000,
     debounceMs: 300,
 };
@@ -36,15 +37,24 @@ const statusEl = document.getElementById('status');
 const detailEl = document.getElementById('detail');
 const detailTitleEl = document.getElementById('detail-title');
 const detailListEl = document.getElementById('detail-list');
+const panelEl = document.getElementById('panel');
+const panelToggleEl = document.getElementById('panel-toggle');
+
+panelToggleEl.addEventListener('click', () => {
+    setPanelCollapsed(!panelEl.classList.contains('collapsed'));
+});
+
+// Na mobilu začít se sbaleným panelem, ať má mapa víc místa
+if (window.matchMedia('(max-width: 700px)').matches) {
+    setPanelCollapsed(true);
+}
 
 const map = new maplibregl.Map({
     container: 'map',
     center: CONFIG.center,
     zoom: CONFIG.zoom,
     maxZoom: 19,
-    attributionControl: {
-        customAttribution: 'Katastrální data: <a href="https://cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx">ČÚZK, 2026</a> (RÚIAN, CC BY 4.0)',
-    },
+    attributionControl: false,
     style: {
         version: 8,
         sources: {
@@ -64,6 +74,7 @@ map.addControl(new maplibregl.NavigationControl(), 'top-right');
 map.addControl(new maplibregl.ScaleControl(), 'bottom-left');
 
 map.on('load', () => {
+    addAttribution();
     addLayers();
     renderLegend();
     loadCadastralAreas();
@@ -177,13 +188,15 @@ function scheduleParcelLoad() {
 async function loadParcels() {
     parcelRequest?.abort(); // zruší starší požadavek 
 
-    if (map.getZoom() < CONFIG.minParcelZoom) {
+    const bounds = map.getBounds();
+    const area = (bounds.getEast() - bounds.getWest()) * (bounds.getNorth() - bounds.getSouth());
+
+    if (area > CONFIG.maxParcelArea) {
         map.getSource('parcely').setData(EMPTY);
         setStatus('Přibližte mapu pro zobrazení hranic parcel.');
         return;
     }
 
-    const bounds = map.getBounds();
     const bbox = [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()]
         .map((value) => value.toFixed(6))
         .join(',');
@@ -226,6 +239,16 @@ async function selectParcelAt(lngLat) {
     }
 }
 
+function addAttribution() {
+    map.addControl(new maplibregl.AttributionControl({
+        customAttribution: 'Katastrální data: <a href="https://cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx">ČÚZK, 2026</a> (RÚIAN, CC BY 4.0)',
+    }));
+
+    const attribution = map.getContainer().querySelector('.maplibregl-ctrl-attrib.maplibregl-compact');
+    attribution?.classList.remove('maplibregl-compact-show');
+    attribution?.removeAttribute('open');
+}
+
 // --- UI
 
 function showDetail(p) {
@@ -247,6 +270,8 @@ function showDetail(p) {
         return [dt, dd];
     }));
 
+    setPanelCollapsed(false); // po kliknutí na parcelu ukázat detail
+
     detailEl.hidden = false;
 }
 
@@ -257,4 +282,10 @@ function hideDetail() {
 function setStatus(message, isError = false) {
     statusEl.textContent = message;
     statusEl.classList.toggle('error', isError);
+}
+
+function setPanelCollapsed(collapsed) {
+    panelEl.classList.toggle('collapsed', collapsed);
+    panelToggleEl.setAttribute('aria-expanded', String(!collapsed));
+    panelToggleEl.textContent = collapsed ? 'Zobrazit' : 'Skrýt';
 }

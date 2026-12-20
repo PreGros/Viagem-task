@@ -8,8 +8,12 @@
     <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-    <aside class="panel">
-        <h1>Parcely - okres Jičín</h1>
+    <aside class="panel" id="panel">
+        <div class="panel-header">
+            <h1>Parcely - okres Jičín</h1>
+            <button id="panel-toggle" class="panel-toggle" type="button"
+                    aria-expanded="true" aria-controls="panel">Skrýt</button>
+        </div>
         <p class="hint">Klikněte do mapy pro detail parcely. Hranice parcel se zobrazí po přiblížení.</p>
 
         <div id="status" class="status" role="status">Načítám…</div>
